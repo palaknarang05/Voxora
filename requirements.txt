@@ -1,0 +1,4 @@
+# The core system (src/) uses ONLY the Python standard library: no runtime dependencies.
+# Optional: pytest can run the same tests (they are unittest-based, so they also run without it).
+# NOTE: this pin was NOT installed or executed in the build sandbox (no network there).
+pytest==8.3.3

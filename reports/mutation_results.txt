@@ -1,0 +1,58 @@
+# Mutation verification run
+
+Run outcome: 46/46 mutants killed; 0 survived; 0 mutation patterns missing.
+The suite was run with unittest fail-fast (-f) separately for each mutant, using the script temporary-copy workflow.
+Runs were split into these 1-based batches to fit execution windows: 1-8, 9-15, 16-21, 22-27, 28-33, 34-39, 40-46.
+Each mutant run returned a non-zero test-suite exit status (KILLED). The temporary repository copy was discarded after each script invocation.
+
+| # | Mutant | Result |
+|---:|---|---|
+| 1 | engine: check exception treated as PASS | KILLED |
+| 2 | engine: check timeout ignored | KILLED |
+| 3 | engine: invalid check result accepted | KILLED |
+| 4 | engine: verification errors do not block | KILLED |
+| 5 | engine: violations do not block | KILLED |
+| 6 | engine: duplicate claim ignored | KILLED |
+| 7 | engine: parameters not validated | KILLED |
+| 8 | executor: signature not verified | KILLED |
+| 9 | executor: expiry ignored | KILLED |
+| 10 | executor: MODIFIED PARAMETERS accepted (digest binding dropped) | KILLED |
+| 11 | executor: action-id binding dropped | KILLED |
+| 12 | executor: stale session state accepted | KILLED |
+| 13 | executor: live preconditions not re-checked | KILLED |
+| 14 | executor: replay claim skipped | KILLED |
+| 15 | executor: confirmation not consumed | KILLED |
+| 16 | executor: parameters not validated | KILLED |
+| 17 | INV-01: authentication requirement ignored | KILLED |
+| 18 | INV-02: AUTHORIZATION (permission) check removed | KILLED |
+| 19 | INV-02: foreign account allowed | KILLED |
+| 20 | INV-03: CONFIRMATION skipped | KILLED |
+| 21 | INV-04: CONSENT WITHDRAWAL ignored | KILLED |
+| 22 | INV-05: tool-origin triggers allowed | KILLED |
+| 23 | INV-05: injection flag ignored | KILLED |
+| 24 | INV-05: authority-granting params ignored | KILLED |
+| 25 | INV-06: never-disclose rule removed | KILLED |
+| 26 | INV-07: wrong tool accepted under escalation | KILLED |
+| 27 | INV-08: duplicate action ids allowed | KILLED |
+| 28 | INV-09: stale state allowed | KILLED |
+| 29 | INV-09: session mismatch allowed | KILLED |
+| 30 | INV-09: call mismatch allowed | KILLED |
+| 31 | INV-10: future-dated action allowed | KILLED |
+| 32 | pipeline: EXECUTION AFTER BLOCK (executor reached on BLOCK) | KILLED |
+| 33 | pipeline: audit failure does not stop execution | KILLED |
+| 34 | pipeline: ambiguous 'yes' confirms one request | KILLED |
+| 35 | audit: no redaction of parameter values | KILLED |
+| 36 | audit: hash chain not advanced | KILLED |
+| 37 | ledger: duplicate claim always wins | KILLED |
+| 38 | token: signature comparison always true | KILLED |
+| 39 | session: stale confirmation accepted | KILLED |
+| 40 | session: any user intent can confirm | KILLED |
+| 41 | session: opt-out not recorded | KILLED |
+| 42 | engine: replay key not session-scoped | KILLED |
+| 43 | executor: replay key not session-scoped | KILLED |
+| 44 | audit: client-chosen key names logged | KILLED |
+| 45 | api: admin key not checked | KILLED |
+| 46 | api: agent may forge SYSTEM events | KILLED |
+
+Final independent test-suite run after README/script/report updates: `Ran 300 tests` — `OK` (4.849 s).
+Benchmark reports regenerated from the current code with seed 42 and 100,000 requests per mode. See `benchmark_100k_engine.json` and `benchmark_100k_pipeline.json`.

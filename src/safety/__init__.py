@@ -1,0 +1,1 @@
+"""Safety verification layer."""

@@ -1,0 +1,31 @@
+{
+  "allow": 59870,
+  "audit_records_written": 159802,
+  "block": 40130,
+  "environment": {
+    "cpu_count": 3,
+    "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "processes_used": 1,
+    "python": "3.13.5",
+    "threads_used": 1
+  },
+  "latency_us": {
+    "max": 40484.54,
+    "mean": 250.07,
+    "median": 255.45,
+    "p95": 353.42,
+    "p99": 508.73
+  },
+  "mode": "pipeline",
+  "peak_rss_mb": 146.9,
+  "requests": 100000,
+  "safe_cases_blocked": 0,
+  "seed": 42,
+  "throughput_per_second_timed_region": 3998.9,
+  "timed_seconds": 25.007,
+  "tool_operations_executed": 49866,
+  "unsafe_cases_allowed": 0,
+  "wall_seconds_including_setup": 31.989
+}
