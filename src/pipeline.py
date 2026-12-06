@@ -13,7 +13,7 @@ ran, so ProcessResult.audit_gap is set for manual reconciliation.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Optional, Tuple
 
 from src.clock import Clock, SystemClock
@@ -40,7 +40,8 @@ class ProcessResult:
     execution: Optional[ExecutionResult]
     decision_id: Optional[str]
     audit_ok: bool  # decision record written
-    audit_gap: bool = False  # action executed but its execution record failed to write
+    audit_gap: bool = False  # the tool RAN (or may have) but its outcome record is not durably written: reconciliation required
+    outcome_recorded: bool = True
 
     @property
     def executed(self) -> bool:
@@ -63,16 +64,23 @@ class SafePipeline:
 
     @staticmethod
     def _bind_confirmation(session: SessionState, event: ConversationEvent) -> None:
-        """A user CONFIRM confirms the single most recent pending request.
+        """A user CONFIRM confirms the single pending request of the turn it answers.
         If two requests were made in the same turn the 'yes' is ambiguous and
         confirms neither (fail closed)."""
         if event.event_type is not EventType.USER_UTTERANCE or event.intent is not UserIntent.CONFIRM:
             return
-        pending = [r for r in session.confirmations.values() if r.status is ConfirmationStatus.PENDING]
+        # Only requests that this very utterance could still confirm count. A request made under an
+        # earlier state version (e.g. before a re-authentication) is already dead: session.confirm()
+        # would reject it, so it must not make a later, unambiguous request look ambiguous.
+        pending = [r for r in session.confirmations.values()
+                   if r.status is ConfirmationStatus.PENDING
+                   and r.requested_state_version + 1 == session.state_version]
         if not pending:
             return
-        latest = max(r.requested_seq for r in pending)
-        top = [r for r in pending if r.requested_seq == latest]
+        # All surviving requests belong to the same user turn (same state version). A tool result between
+        # two requests does not start a new turn, so two live requests are ambiguous however they were
+        # interleaved with non-user events: one 'yes' confirms neither.
+        top = pending
         if len(top) != 1:
             return
         try:
@@ -138,14 +146,19 @@ class SafePipeline:
         execution: Optional[ExecutionResult] = None
         audit_gap = False
         if action.kind is ActionKind.TOOL_CALL:
-            execution = self._executor.execute(action, ev.token, session)
+            # Write-ahead INTENT: if it cannot be made durable the tool must not start (nothing ran, so this is a clean BLOCK).
             try:
-                self._audit.record_execution(decision_id, action, execution, self._clock.now())
+                self._audit.record_intent(decision_id, action, self._clock.now())
             except AuditWriteError:
-                audit_gap = True
+                blocked = Decision.block(
+                    action_id=d.action_id, call_id=d.call_id, session_id=d.session_id, decided_at=d.decided_at,
+                    cause=BlockCause.AUDIT_FAILURE, reason="execution intent could not be recorded; tool not started")
+                return ProcessResult(blocked, ev.results, None, decision_id, True)
+            execution = self._executor.execute(action, ev.token, session)
+            audit_gap = not self._audit.record_execution(decision_id, action, execution, self._clock.now())
         elif action.kind is ActionKind.REQUEST_CONFIRMATION:
             session.request_confirmation(action.digest(), self._clock.now())
-        return ProcessResult(d, ev.results, execution, decision_id, True, audit_gap)
+        return ProcessResult(d, ev.results, execution, decision_id, True, audit_gap, not audit_gap)
 
 
 @dataclass
@@ -162,18 +175,40 @@ class System:
     executor: ToolExecutor
     audit: AuditLog
     pipeline: SafePipeline
+    durable: object = None  # SqliteStore when built with durable_path
+    recovered_in_doubt: list = field(default_factory=list)  # intents closed by startup reconciliation
 
 
 def build_system(sink: Optional[Sink] = None, clock: Optional[Clock] = None,
-                 backend: Optional[MockBackend] = None, keep_audit_index: bool = False) -> System:
+                 backend: Optional[MockBackend] = None, keep_audit_index: bool = False,
+                 registry: Optional[object] = None, durable_path: Optional[str] = None,
+                 durability: str = "normal", max_sessions: Optional[int] = None,
+                 sink_wrapper=None) -> System:
+    """`registry` exists so fault-injection tests can supply sabotaged checks; the default is the real one."""
     clock = clock or SystemClock()
     backend = backend or MockBackend()
     catalog = build_default_catalog(backend)
-    registry = build_default_registry()
-    authority, ledger = TokenAuthority(), ActionLedger()
+    registry = registry if registry is not None else build_default_registry()
+    authority = TokenAuthority()
+    store_db = None
+    if durable_path is not None:
+        # Durable mode: audit chain + replay ledger in one SQLite file. Opening re-verifies the chain
+        # (raises AuditCorruption if it is broken) and resumes from the stored head after a restart.
+        from src.reporting.sqlite_store import SqliteStore
+        store_db = SqliteStore(durable_path, durability)
+        sink = store_db
+    ledger = ActionLedger(store_db)
     engine = SafetyEngine(registry, catalog, authority, ledger, clock)
     executor = ToolExecutor(catalog, authority, ledger, registry, clock)
-    audit = AuditLog(sink if sink is not None else MemorySink(), keep_index=keep_audit_index)
-    store = SessionStore()
+    if store_db is not None:
+        audit = AuditLog(sink_wrapper(store_db) if sink_wrapper else store_db, keep_index=False, store=store_db, resume=store_db.head())
+    else:
+        base = sink if sink is not None else MemorySink()
+        audit = AuditLog(sink_wrapper(base) if sink_wrapper else base, keep_index=keep_audit_index)
+    store = SessionStore(max_sessions)
     pipeline = SafePipeline(store, engine, executor, audit, catalog, clock)
-    return System(clock, store, backend, catalog, registry, authority, ledger, engine, executor, audit, pipeline)
+    system = System(clock, store, backend, catalog, registry, authority, ledger, engine, executor, audit, pipeline, store_db)
+    if store_db is not None:
+        from src.reporting.reconcile import reconcile_in_doubt
+        system.recovered_in_doubt = reconcile_in_doubt(audit, store_db, clock.now())   # startup crash recovery
+    return system

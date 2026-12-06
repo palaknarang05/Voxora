@@ -32,7 +32,7 @@ from typing import Mapping, Optional, Sequence, Tuple
 from src.clock import Clock
 from src.models.actions import ActionKind, ProposedAction, ToolName
 from src.models.common import ParamValue
-from src.models.decisions import CheckStatus
+from src.models.decisions import CheckStatus, InvariantResult
 from src.models.session import SessionState, SessionStateError
 from src.safety.invariants import EXECUTOR_RECHECK_IDS
 from src.safety.ledger import ActionLedger, scoped_key
@@ -130,7 +130,9 @@ class ToolExecutor:
             except Exception:
                 failed.append(inv.invariant_id)
                 continue
-            if res.status is not CheckStatus.PASS and res.status is not CheckStatus.NOT_APPLICABLE:
+            if not isinstance(res, InvariantResult) or res.invariant_id != inv.invariant_id:
+                failed.append(inv.invariant_id)  # garbage or another invariant's result is never a pass
+            elif res.status is not CheckStatus.PASS and res.status is not CheckStatus.NOT_APPLICABLE:
                 failed.append(inv.invariant_id)
         if failed:
             return ExecutionResult(S.REJECTED_PRECONDITION, "precondition failed: " + ",".join(sorted(failed)))

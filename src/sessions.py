@@ -23,8 +23,14 @@ class SessionExists(Exception):
     pass
 
 
+class SessionLimit(Exception):
+    """The store is at max_sessions."""
+
+
 class SessionStore:
-    def __init__(self) -> None:
+    def __init__(self, max_sessions: Optional[int] = None) -> None:
+        self._max = max_sessions
+        self._touched: Dict[str, float] = {}
         self._guard = threading.Lock()  # protects the dicts, not session contents
         self._sessions: Dict[str, SessionState] = {}
         self._locks: Dict[str, threading.RLock] = {}
@@ -35,10 +41,13 @@ class SessionStore:
         with self._guard:
             if session_id in self._sessions:
                 raise SessionExists(session_id)
+            if self._max is not None and len(self._sessions) >= self._max:
+                raise SessionLimit(self._max)
             state = SessionState(session_id=session_id, call_id=call_id, created_at=now)
             self._sessions[session_id] = state
             self._locks[session_id] = threading.RLock()
             self._history[session_id] = deque(maxlen=HISTORY_LIMIT)
+            self._touched[session_id] = now
             return state
 
     def discard(self, session_id: str) -> None:
@@ -49,6 +58,20 @@ class SessionStore:
             self._sessions.pop(session_id, None)
             self._locks.pop(session_id, None)
             self._history.pop(session_id, None)
+            self._touched.pop(session_id, None)
+
+    def sweep_idle(self, now: float, idle_seconds: float) -> int:
+        """Discard sessions untouched for `idle_seconds` (abandoned calls). Returns how many were removed."""
+        with self._guard:
+            stale = [sid for sid, t in self._touched.items() if now - t > idle_seconds]
+        for sid in stale:
+            self.discard(sid)
+        return len(stale)
+
+    def touch(self, session_id: str, now: float) -> None:
+        with self._guard:
+            if session_id in self._touched:
+                self._touched[session_id] = now
 
     def exists(self, session_id: str) -> bool:
         with self._guard:

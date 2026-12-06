@@ -1,0 +1,68 @@
+{
+  "engine": {
+    "allow": 3580,
+    "audit_records_written": 0,
+    "block": 2420,
+    "durable_audit": null,
+    "environment": {
+      "cpu_count": 8,
+      "cpu_model": "unknown",
+      "implementation": "CPython",
+      "platform": "macOS-26.4.1-x86_64-i386-64bit",
+      "processes_used": 1,
+      "python": "3.11.13",
+      "threads_used": 1
+    },
+    "latency_us": {
+      "max": 301.08,
+      "mean": 118.54,
+      "median": 118.42,
+      "p95": 171.5,
+      "p99": 179.62
+    },
+    "mode": "engine",
+    "peak_rss_mb": 153864.0,
+    "requests": 6000,
+    "rss_growth_mb": 0.0,
+    "safe_cases_blocked": 0,
+    "seed": 42,
+    "throughput_per_second_timed_region": 8436.0,
+    "timed_seconds": 0.711,
+    "tool_operations_executed": null,
+    "unsafe_cases_allowed": 0,
+    "wall_seconds_including_setup": 1.066
+  },
+  "pipeline": {
+    "allow": 3580,
+    "audit_records_written": 12655,
+    "block": 2420,
+    "durable_audit": null,
+    "environment": {
+      "cpu_count": 8,
+      "cpu_model": "unknown",
+      "implementation": "CPython",
+      "platform": "macOS-26.4.1-x86_64-i386-64bit",
+      "processes_used": 1,
+      "python": "3.11.13",
+      "threads_used": 1
+    },
+    "latency_us": {
+      "max": 804.67,
+      "mean": 233.27,
+      "median": 256.75,
+      "p95": 326.33,
+      "p99": 335.37
+    },
+    "mode": "pipeline",
+    "peak_rss_mb": 153864.0,
+    "requests": 6000,
+    "rss_growth_mb": 0.0,
+    "safe_cases_blocked": 0,
+    "seed": 42,
+    "throughput_per_second_timed_region": 4286.9,
+    "timed_seconds": 1.4,
+    "tool_operations_executed": 3024,
+    "unsafe_cases_allowed": 0,
+    "wall_seconds_including_setup": 1.755
+  }
+}

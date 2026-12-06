@@ -1,0 +1,6 @@
+# OPTIONAL. The test suite is unittest-based and runs without any of this: `python -m unittest discover -s tests -t .`
+# pytest can also run it. Exact pins (including transitive dependencies) for reproducibility:
+pytest==8.3.3
+iniconfig==2.0.0
+packaging==24.1
+pluggy==1.5.0

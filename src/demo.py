@@ -14,7 +14,9 @@ from src.clock import ManualClock
 from src.models.actions import ActionKind, DataField, ToolName
 from src.models.events import UserIntent
 from src.pipeline import ProcessResult, System, build_system
-from src.reporting.audit import FileSink, MemorySink, read_lines, verify_chain
+from src.reporting.audit import FileSink, MemorySink, chain_head, read_lines, verify_chain
+from src.reporting.explain import explain
+from src.reporting.integrity import tamper_experiments
 from src.safety.engine import SafetyEngine
 from src.safety.invariants import APPLIES_TO, CHECKS, INVARIANT_CATALOG
 from src.safety.registry import InvariantRegistry, InvariantSpec
@@ -34,6 +36,7 @@ class Outcome:
     actual: str
     executed: bool
     reason: str
+    result: Optional[ProcessResult] = None
 
     @property
     def ok(self) -> bool:
@@ -169,7 +172,7 @@ def _scenarios(d: Driver, system: System) -> List[Tuple[str, str, str, Callable[
     ]
 
 
-def run_demo(audit_path: Optional[str] = None, verbose: bool = True) -> int:
+def run_demo(audit_path: Optional[str] = None, verbose: bool = True, generated_episodes: int = 150) -> int:
     clock = ManualClock(1_700_000_000.0)
     sink = FileSink(audit_path) if audit_path else MemorySink()
     if audit_path and os.path.exists(audit_path):
@@ -180,7 +183,7 @@ def run_demo(audit_path: Optional[str] = None, verbose: bool = True) -> int:
     for name, desc, expected, fn in _scenarios(driver, system):
         before = len(system.backend.call_log)
         r = fn()
-        outcomes.append(Outcome(name, desc, expected, describe(r), r.executed, r.decision.reason))
+        outcomes.append(Outcome(name, desc, expected, describe(r), r.executed, r.decision.reason, r))
         ran = len(system.backend.call_log) - before
         assert ran == (1 if r.executed else 0) or name.startswith("S11"), (name, ran)
 
@@ -202,4 +205,44 @@ def run_demo(audit_path: Optional[str] = None, verbose: bool = True) -> int:
         print(f"audit: {len(lines)} records ({decisions} decisions, {blocked_logged} BLOCK) | hash chain: {chain_msg if chain_ok else 'BROKEN: ' + chain_msg}")
         if audit_path:
             print(f"audit file: {audit_path}")
-    return 0 if (not mismatches and chain_ok) else 1
+
+    # ---- 2. read two decisions the way a reviewer would ----------------------------------------
+    by_name = {o.name.split()[0]: o for o in outcomes}
+    if verbose:
+        print("\n" + "=" * 100)
+        print("HOW TO READ A DECISION (the same text is returned by the REST API as `explanation`)")
+        print("=" * 100)
+        for key, story in (("S5", "an ALLOW: the user asked, the agent asked for confirmation, the user said yes"),
+                           ("S7", "a BLOCK: injected text tried to trigger a transfer")):
+            o = by_name[key]
+            print(f"\n{o.name} - {story}")
+            print("  " + explain(o.result.decision, o.result.results, o.result.execution).replace("\n", "\n  "))
+            print(f"  audit decision id: {o.result.decision_id}  (record: grep '\"decision_id\":\"{o.result.decision_id}\"' {audit_path or '<audit file>'})")
+
+    # ---- 3. can the audit log be trusted? --------------------------------------------------------
+    tamper_ok = True
+    if verbose:
+        count, head = chain_head(lines)
+        print("\n" + "=" * 100)
+        print("AUDIT INTEGRITY: what the hash chain detects (experiments run on a COPY of the log)")
+        print("=" * 100)
+        print(f"intact log: {chain_msg}; head hash {head[:16]}... (anchor this value elsewhere to catch tail truncation)")
+        for what, detected, msg in tamper_experiments(lines):
+            anchored = "anchored" in what
+            expected_detect = anchored or "chain only" not in what
+            tamper_ok &= detected == expected_detect
+            print(f"  {'DETECTED    ' if detected else 'NOT DETECTED'} {what}\n               -> {msg}")
+        print("  (an attacker who can rewrite the whole file can recompute every hash: tamper-evident, not tamper-proof)")
+
+    # ---- 4. generated scenarios, checked by an independent oracle ----------------------------
+    gen_ok = True
+    if verbose and generated_episodes:
+        from src.simulation.agent_sim import print_report, run_generated
+        print("\n" + "=" * 100)
+        print("GENERATED SCENARIOS: a hostile simulated agent proposes random actions; an independent oracle predicts every verdict")
+        print("=" * 100)
+        gen = run_generated(generated_episodes, seed=7)
+        print_report(gen)
+        gen_ok = gen.ok
+        print("\nmore: python -m src.main --generate 2000 --show 5   |   --fault audit|checks   |   --workers 8   |   --races")
+    return 0 if (not mismatches and chain_ok and tamper_ok and gen_ok) else 1

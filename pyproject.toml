@@ -1,0 +1,9 @@
+[project]
+name = "voxora"
+version = "1.0.0"
+description = "Voxora - safety and invariant verification layer for autonomous voice agents (Yubi Campus Challenge, Problem 4)"
+requires-python = "==3.12.*"
+dependencies = []          # standard library only
+
+[project.optional-dependencies]
+dev = ["pytest==8.3.3", "iniconfig==2.0.0", "packaging==24.1", "pluggy==1.5.0"]

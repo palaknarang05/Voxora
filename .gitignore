@@ -1,12 +1,7 @@
 __pycache__/
-*.py[cod]
-.DS_Store
-.env
-.env.*
-!.env.example
-.venv/
-venv/
+*.pyc
 .pytest_cache/
-.coverage
-htmlcov/
-.idea/
+.hypothesis/
+.venv/
+*.jsonl
+.env

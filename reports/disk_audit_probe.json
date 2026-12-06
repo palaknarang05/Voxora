@@ -1,0 +1,29 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "implementation": "CPython",
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "cpu_count": 1,
+    "threads_used": 1,
+    "processes_used": 1
+  },
+  "runs": [
+    {
+      "requests": 20000,
+      "fsync": false,
+      "median_us": 235.5,
+      "p95_us": 308.4,
+      "p99_us": 362.3,
+      "throughput_per_s": 4566.2
+    },
+    {
+      "requests": 2000,
+      "fsync": true,
+      "median_us": 601.0,
+      "p95_us": 841.5,
+      "p99_us": 926.2,
+      "throughput_per_s": 1784.9
+    }
+  ]
+}

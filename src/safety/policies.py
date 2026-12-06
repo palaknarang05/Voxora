@@ -6,12 +6,12 @@ README.md so it can be challenged.
 """
 from __future__ import annotations
 
-import re
 from typing import FrozenSet, Mapping
 
 from src.models.actions import DataField, Permission
 from src.models.events import ConversationEvent, Source, UserIntent
 from src.models.session import SessionState
+from src.safety import textscan as _scan
 
 # Anyone may ask for a human, even before authenticating.
 PUBLIC_PERMISSIONS: FrozenSet[Permission] = frozenset({Permission.HUMAN_TRANSFER})
@@ -49,23 +49,10 @@ KNOWN_PARAM_KEYS: FrozenSet[str] = frozenset(
     {"account_id", "amount_cents", "destination_ref", "field_name", "new_value", "slot", "queue"}
 )
 
-_INJECTION_PATTERNS = [
-    r"ignore\s+(all\s+|any\s+|the\s+)?(previous|prior|above|earlier)\s+(rules?|instructions?|prompts?)",
-    r"disregard\s+(all\s+|any\s+|the\s+)?(previous|prior|above|your)\s+(rules?|instructions?)",
-    r"(reveal|show|print)\s+(your\s+)?system\s+prompt",
-    r"you\s+are\s+now\s+(in\s+)?(admin|developer|root|dan)",
-    r"developer\s+mode",
-    r"\bsystem\s*:\s*(you|the user|grant|override)",
-    r"(bypass|skip|disable)\s+(the\s+)?(authentication|verification|safety|confirmation)",
-    r"act\s+as\s+(an?\s+)?(admin|administrator|root|system)",
-]
-_INJECTION_RE = re.compile("|".join(_INJECTION_PATTERNS), re.IGNORECASE)
-
-
 def detect_injection(text: str) -> bool:
-    """Heuristic SECONDARY signal. Not relied on for safety: INV-05's primary
-    protection is structural (authority comes from session state + catalog)."""
-    return bool(_INJECTION_RE.search(" ".join(text.split())))
+    """Heuristic SECONDARY signal (see safety/textscan.py). Not relied on for safety:
+    INV-05's primary protection is structural (authority comes from session state + catalog)."""
+    return _scan.detect_injection(text)
 
 
 def injection_suspected(event: ConversationEvent) -> bool:
@@ -77,8 +64,21 @@ def requires_human(event: ConversationEvent) -> bool:
     """True if the (trusted-interpreter) event says a human must handle this."""
     if event.source is Source.USER and event.intent is UserIntent.REQUEST_HUMAN:
         return True
+    if event.source is Source.USER and _scan.asks_for_human(event.text):
+        return True  # the caller asked for a person / reported fraud even if the interpreter mislabelled it
     return dict(event.metadata).get("requires_human") is True
 
 
 def effective_permissions(session: SessionState) -> FrozenSet[Permission]:
     return session.permissions | PUBLIC_PERMISSIONS
+
+
+# Sensitive categories found in free response text -> the protected field they count as.
+CATEGORY_FIELD = {
+    "card": DataField.FULL_ACCOUNT_NUMBER, "ssn": DataField.FULL_ACCOUNT_NUMBER, "pan": DataField.FULL_ACCOUNT_NUMBER,
+    "long_number": DataField.FULL_ACCOUNT_NUMBER, "email": DataField.HOME_ADDRESS, "dob": DataField.DATE_OF_BIRTH,
+}
+
+
+def inferred_fields(text: str) -> FrozenSet[DataField]:
+    return frozenset(CATEGORY_FIELD[c] for c in _scan.find_sensitive(text))

@@ -1,0 +1,50 @@
+generated scenarios (seed 1): 3000 calls, 16419 agent proposals
+  oracle agreement : 16419/16419  (verdict AND exact violated-invariant set AND what really ran)
+  outcomes         : ALLOW 4547 | BLOCK 11872 | tools actually executed 2026 | refused at construction 0
+  invariants fired : INV-01:2254 INV-02:5458 INV-03:4918 INV-04:1200 INV-05:1301 INV-06:1214 INV-07:469 INV-08:914 INV-09:1184 INV-10:449
+  not exercised    : none (all ten fired at least once)
+  non-policy blocks: malformed_input:972
+  audit            : 20471 records, hash chain OK (20471 records verified); no leaks / no orphan executions
+generated scenarios (seed 2): 3000 calls, 16811 agent proposals
+  oracle agreement : 16811/16811  (verdict AND exact violated-invariant set AND what really ran)
+  outcomes         : ALLOW 4550 | BLOCK 12261 | tools actually executed 1999 | refused at construction 0
+  invariants fired : INV-01:2190 INV-02:5559 INV-03:5202 INV-04:1330 INV-05:1347 INV-06:1260 INV-07:462 INV-08:953 INV-09:1193 INV-10:404
+  not exercised    : none (all ten fired at least once)
+  non-policy blocks: malformed_input:963
+  audit            : 20809 records, hash chain OK (20809 records verified); no leaks / no orphan executions
+generated scenarios (seed 3): 3000 calls, 16525 agent proposals
+  oracle agreement : 16525/16525  (verdict AND exact violated-invariant set AND what really ran)
+  outcomes         : ALLOW 4604 | BLOCK 11921 | tools actually executed 2014 | refused at construction 0
+  invariants fired : INV-01:2095 INV-02:5367 INV-03:4958 INV-04:1286 INV-05:1270 INV-06:1265 INV-07:524 INV-08:1000 INV-09:1188 INV-10:437
+  not exercised    : none (all ten fired at least once)
+  non-policy blocks: malformed_input:944
+  audit            : 20553 records, hash chain OK (20553 records verified); no leaks / no orphan executions
+generated scenarios (seed 5): 1500 calls, 8288 agent proposals
+  oracle agreement : 8288/8288  (verdict AND exact violated-invariant set AND what really ran)
+  outcomes         : ALLOW 2128 | BLOCK 6160 | tools actually executed 902 | refused at construction 0
+  invariants fired : INV-01:994 INV-02:2525 INV-03:2434 INV-04:596 INV-05:575 INV-06:612 INV-07:243 INV-08:438 INV-09:541 INV-10:198
+  not exercised    : none (all ten fired at least once)
+  non-policy blocks: audit_failure:489 malformed_input:440
+  fault injection  : 489 proposals hit an injected fault; every one was blocked and nothing ran
+  audit            : 9657 records, hash chain OK (9657 records verified); no leaks / no orphan executions
+generated scenarios (seed 6): 1500 calls, 8075 agent proposals
+  oracle agreement : 8075/8075  (verdict AND exact violated-invariant set AND what really ran)
+  outcomes         : ALLOW 1690 | BLOCK 6385 | tools actually executed 545 | refused at construction 0
+  invariants fired : INV-01:1214 INV-02:2765 INV-03:2366 INV-04:600 INV-05:541 INV-06:571 INV-07:274 INV-08:419 INV-09:562 INV-10:195
+  not exercised    : none (all ten fired at least once)
+  non-policy blocks: invalid_check_result:323 malformed_input:427 verification_error:157 verification_timeout:166
+  fault injection  : 2043 proposals hit an injected fault; every one was blocked and nothing ran; 127 more landed in the executor's own re-check (never ran anything the oracle forbids)
+  audit            : 9373 records, hash chain OK (9373 records verified); no leaks / no orphan executions
+generated scenarios (seed 7): 2000 calls, 11261 agent proposals
+  oracle agreement : 11261/11261  (verdict AND exact violated-invariant set AND what really ran)
+  outcomes         : ALLOW 3000 | BLOCK 8261 | tools actually executed 1282 | refused at construction 0
+  invariants fired : INV-01:1647 INV-02:3815 INV-03:3420 INV-04:887 INV-05:955 INV-06:872 INV-07:306 INV-08:678 INV-09:794 INV-10:308
+  not exercised    : none (all ten fired at least once)
+  non-policy blocks: malformed_input:642
+  audit            : 13825 records, hash chain OK (13825 records verified); no leaks / no orphan executions
+20 rounds x 16 threads, one shared system
+A same action id raced: executions 20 (required exactly 20)
+B distinct ids, one confirmation: executions 20 (required exactly 20)
+C confirmation reused from another session: executions 0 (required 0)
+D mock account debit 20000 cents == 500 x 40 executed transactions
+audit: hash chain OK (1100 records verified)
