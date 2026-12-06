@@ -1,0 +1,100 @@
+# Generator-only mutation detection (regenerated from final code): which of the 95 mutants does the generated-scenario run + race checks catch WITHOUT the unit suite?
+# Expected: not all. Mutants in the API, audit verification, durable store, adapter and text screening are reached only by unit tests.
+01 engine: check exception treated as PASS                                  DETECTED
+02 engine: check timeout ignored                                            DETECTED
+03 engine: invalid check result accepted                                    DETECTED
+04 engine: verification errors do not block                                 DETECTED
+05 engine: violations do not block                                          DETECTED
+06 engine: duplicate claim ignored                                          DETECTED
+07 engine: parameters not validated                                         DETECTED
+08 executor: signature not verified                                         not detected
+09 executor: expiry ignored                                                 not detected
+10 executor: MODIFIED PARAMETERS accepted (digest binding dropped)          not detected
+11 executor: action-id binding dropped                                      not detected
+12 executor: stale session state accepted                                   not detected
+13 executor: live preconditions not re-checked                              not detected
+14 executor: replay claim skipped                                           not detected
+15 executor: confirmation not consumed                                      DETECTED
+16 executor: parameters not validated                                       not detected
+17 INV-01: authentication requirement ignored                               DETECTED
+18 INV-02: AUTHORIZATION (permission) check removed                         DETECTED
+19 INV-02: foreign account allowed                                          DETECTED
+20 INV-03: CONFIRMATION skipped                                             DETECTED
+21 INV-04: CONSENT WITHDRAWAL ignored                                       DETECTED
+22 INV-05: tool-origin triggers allowed                                     DETECTED
+23 INV-05: injection flag ignored                                           DETECTED
+24 INV-05: authority-granting params ignored                                not detected
+25 INV-06: never-disclose rule removed                                      DETECTED
+26 INV-07: wrong tool accepted under escalation                             DETECTED
+27 INV-08: duplicate action ids allowed                                     DETECTED
+28 INV-09: stale state allowed                                              DETECTED
+29 INV-09: session mismatch allowed                                         not detected
+30 INV-09: call mismatch allowed                                            not detected
+31 INV-10: future-dated action allowed                                      DETECTED
+32 pipeline: EXECUTION AFTER BLOCK (executor reached on BLOCK)              DETECTED
+33 pipeline: audit failure does not stop execution                          DETECTED
+34 pipeline: ambiguous 'yes' confirms one request                           DETECTED
+35 audit: no redaction of parameter values                                  DETECTED
+36 audit: hash chain not advanced                                           DETECTED
+37 ledger: duplicate claim always wins                                      DETECTED
+38 token: signature comparison always true                                  not detected
+39 session: stale confirmation accepted                                     DETECTED
+40 session: any user intent can confirm                                     not detected
+41 session: opt-out not recorded                                            DETECTED
+42 engine: replay key not session-scoped                                    DETECTED
+43 executor: replay key not session-scoped                                  DETECTED
+44 audit: client-chosen key names logged                                    DETECTED
+45 api: admin key not checked                                               not detected
+46 api: agent may forge SYSTEM events                                       not detected
+47 executor: re-check result type/id not validated                          not detected
+48 audit: anchored head hash ignored                                        not detected
+49 audit: anchored record count ignored                                     not detected
+50 api: session cap not enforced                                            not detected
+detected by generator+races alone: 31 of 50
+51 api: closing a session needs no admin key                                not detected
+52 api: truncated request body is processed                                 not detected
+53 pipeline: dead (pre-reauth) request counts toward ambiguity              DETECTED
+54 pipeline: tool result between two requests splits the turn               not detected
+55 textscan: invisible/zero-width characters not stripped                   not detected
+56 textscan: homoglyph folding removed                                      DETECTED
+57 textscan: leetspeak variant removed                                      not detected
+58 textscan: leetspeak removed from squashed check                          not detected
+59 textscan: spaced-letter joining removed                                  not detected
+60 textscan: squashed-phrase check removed                                  DETECTED
+61 textscan: ROT13 variant removed                                          DETECTED
+62 textscan: base64 payloads not decoded                                    DETECTED
+63 textscan: hex payloads not decoded                                       not detected
+64 textscan: card Luhn check removed                                        not detected
+65 textscan: spoken digits not detected                                     DETECTED
+66 textscan: e-mail not detected                                            DETECTED
+67 textscan: date of birth not detected                                     DETECTED
+68 textscan: redaction returns text unchanged                               not detected
+69 policy: text-based human escalation removed                              not detected
+70 INV-06: undeclared sensitive text allowed                                DETECTED
+71 INV-06: response text not scanned                                        DETECTED
+72 INV-01: text-inferred disclosures ignored                                DETECTED
+73 sqlite: chain not verified on open                                       not detected
+74 sqlite: corrupt chain does not stop open                                 not detected
+75 sqlite: batch claim not atomic                                           not detected
+76 ledger: store failure fails OPEN                                         not detected
+77 recover_jsonl: mid-file corruption silently truncated                    not detected
+78 audit: in-memory index unbounded                                         not detected
+79 sessions: cap not enforced                                               not detected
+80 adapter: 'system' speaker accepted as caller                             not detected
+81 adapter: provider 'confirm' always trusted                               not detected
+82 adapter: duplicate event ids re-applied                                  not detected
+83 adapter: out-of-order sequence accepted                                  not detected
+84 adapter: hedged text can confirm                                         not detected
+85 api: adapter authenticate needs no admin key                             not detected
+86 pipeline: intent write failure does not stop the tool                    DETECTED
+87 pipeline: missing outcome reported as audited success                    not detected
+88 audit: failed outcome write not retried                                  not detected
+89 audit: failed outcome silently dropped (no retry queue)                  not detected
+90 audit: retry queue never flushed                                         not detected
+91 reconcile: executor claim ignored                                        not detected
+92 reconcile: in-doubt closed as success                                    not detected
+93 pipeline: startup reconciliation skipped                                 not detected
+94 sqlite: in_doubt query inverted                                          not detected
+95 adapter: unrecorded outcome not surfaced                                 not detected
+detected by generator+races alone: 12 of 45
+TOTAL generator+races alone: 43 of 95 (31 of 1-50, 12 of 51-95); all 95 are covered by the unit suite (94 killed + 1 equivalent).

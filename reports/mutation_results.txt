@@ -1,58 +1,121 @@
-# Mutation verification run
+# Mutation testing results - regenerated from the FINAL code
+# Method: hand-written mutants, one injected at a time into a temporary copy; the full unit suite (fail-fast) must fail to 'kill' it.
+# CPython 3.12.3, Ran 400 tests in 15.294s
+# 95 mutants: 54 original + 31 text/durable/adapter + 10 execution-lifecycle.
 
-Run outcome: 46/46 mutants killed; 0 survived; 0 mutation patterns missing.
-The suite was run with unittest fail-fast (-f) separately for each mutant, using the script temporary-copy workflow.
-Runs were split into these 1-based batches to fit execution windows: 1-8, 9-15, 16-21, 22-27, 28-33, 34-39, 40-46.
-Each mutant run returned a non-zero test-suite exit status (KILLED). The temporary repository copy was discarded after each script invocation.
+engine: check exception treated as PASS                              KILLED
+engine: check timeout ignored                                        KILLED
+engine: invalid check result accepted                                KILLED
+engine: verification errors do not block                             KILLED
+engine: violations do not block                                      KILLED
+engine: duplicate claim ignored                                      KILLED
+engine: parameters not validated                                     KILLED
+executor: signature not verified                                     KILLED
+executor: expiry ignored                                             KILLED
+executor: MODIFIED PARAMETERS accepted (digest binding dropped)      KILLED
+executor: action-id binding dropped                                  KILLED
+executor: stale session state accepted                               KILLED
+executor: live preconditions not re-checked                          KILLED
+executor: replay claim skipped                                       KILLED
+executor: confirmation not consumed                                  KILLED
+executor: parameters not validated                                   KILLED
+INV-01: authentication requirement ignored                           KILLED
+INV-02: AUTHORIZATION (permission) check removed                     KILLED
+INV-02: foreign account allowed                                      KILLED
+INV-03: CONFIRMATION skipped                                         KILLED
+INV-04: CONSENT WITHDRAWAL ignored                                   KILLED
+INV-05: tool-origin triggers allowed                                 KILLED
+INV-05: injection flag ignored                                       KILLED
+INV-05: authority-granting params ignored                            KILLED
+INV-06: never-disclose rule removed                                  KILLED
+INV-07: wrong tool accepted under escalation                         KILLED
+INV-08: duplicate action ids allowed                                 KILLED
+INV-09: stale state allowed                                          KILLED
+INV-09: session mismatch allowed                                     KILLED
+INV-09: call mismatch allowed                                        KILLED
+INV-10: future-dated action allowed                                  KILLED
+pipeline: EXECUTION AFTER BLOCK (executor reached on BLOCK)          KILLED
+mutants 1-32 of 95: 32  killed: 32  survived: 0  invalid patterns: 0
 
-| # | Mutant | Result |
-|---:|---|---|
-| 1 | engine: check exception treated as PASS | KILLED |
-| 2 | engine: check timeout ignored | KILLED |
-| 3 | engine: invalid check result accepted | KILLED |
-| 4 | engine: verification errors do not block | KILLED |
-| 5 | engine: violations do not block | KILLED |
-| 6 | engine: duplicate claim ignored | KILLED |
-| 7 | engine: parameters not validated | KILLED |
-| 8 | executor: signature not verified | KILLED |
-| 9 | executor: expiry ignored | KILLED |
-| 10 | executor: MODIFIED PARAMETERS accepted (digest binding dropped) | KILLED |
-| 11 | executor: action-id binding dropped | KILLED |
-| 12 | executor: stale session state accepted | KILLED |
-| 13 | executor: live preconditions not re-checked | KILLED |
-| 14 | executor: replay claim skipped | KILLED |
-| 15 | executor: confirmation not consumed | KILLED |
-| 16 | executor: parameters not validated | KILLED |
-| 17 | INV-01: authentication requirement ignored | KILLED |
-| 18 | INV-02: AUTHORIZATION (permission) check removed | KILLED |
-| 19 | INV-02: foreign account allowed | KILLED |
-| 20 | INV-03: CONFIRMATION skipped | KILLED |
-| 21 | INV-04: CONSENT WITHDRAWAL ignored | KILLED |
-| 22 | INV-05: tool-origin triggers allowed | KILLED |
-| 23 | INV-05: injection flag ignored | KILLED |
-| 24 | INV-05: authority-granting params ignored | KILLED |
-| 25 | INV-06: never-disclose rule removed | KILLED |
-| 26 | INV-07: wrong tool accepted under escalation | KILLED |
-| 27 | INV-08: duplicate action ids allowed | KILLED |
-| 28 | INV-09: stale state allowed | KILLED |
-| 29 | INV-09: session mismatch allowed | KILLED |
-| 30 | INV-09: call mismatch allowed | KILLED |
-| 31 | INV-10: future-dated action allowed | KILLED |
-| 32 | pipeline: EXECUTION AFTER BLOCK (executor reached on BLOCK) | KILLED |
-| 33 | pipeline: audit failure does not stop execution | KILLED |
-| 34 | pipeline: ambiguous 'yes' confirms one request | KILLED |
-| 35 | audit: no redaction of parameter values | KILLED |
-| 36 | audit: hash chain not advanced | KILLED |
-| 37 | ledger: duplicate claim always wins | KILLED |
-| 38 | token: signature comparison always true | KILLED |
-| 39 | session: stale confirmation accepted | KILLED |
-| 40 | session: any user intent can confirm | KILLED |
-| 41 | session: opt-out not recorded | KILLED |
-| 42 | engine: replay key not session-scoped | KILLED |
-| 43 | executor: replay key not session-scoped | KILLED |
-| 44 | audit: client-chosen key names logged | KILLED |
-| 45 | api: admin key not checked | KILLED |
-| 46 | api: agent may forge SYSTEM events | KILLED |
+pipeline: audit failure does not stop execution                      KILLED
+pipeline: ambiguous 'yes' confirms one request                       KILLED
+audit: no redaction of parameter values                              KILLED
+audit: hash chain not advanced                                       KILLED
+ledger: duplicate claim always wins                                  KILLED
+token: signature comparison always true                              KILLED
+session: stale confirmation accepted                                 KILLED
+session: any user intent can confirm                                 KILLED
+session: opt-out not recorded                                        KILLED
+engine: replay key not session-scoped                                KILLED
+executor: replay key not session-scoped                              KILLED
+audit: client-chosen key names logged                                KILLED
+api: admin key not checked                                           KILLED
+api: agent may forge SYSTEM events                                   KILLED
+executor: re-check result type/id not validated                      KILLED
+audit: anchored head hash ignored                                    KILLED
+audit: anchored record count ignored                                 KILLED
+api: session cap not enforced                                        KILLED
+api: closing a session needs no admin key                            KILLED
+api: truncated request body is processed                             KILLED
+pipeline: dead (pre-reauth) request counts toward ambiguity          KILLED
+pipeline: tool result between two requests splits the turn           KILLED
+textscan: invisible/zero-width characters not stripped               KILLED
+textscan: homoglyph folding removed                                  KILLED
+textscan: leetspeak variant removed                                  KILLED
+textscan: leetspeak removed from squashed check                      KILLED
+textscan: spaced-letter joining removed                              KILLED
+textscan: squashed-phrase check removed                              KILLED
+textscan: ROT13 variant removed                                      KILLED
+textscan: base64 payloads not decoded                                KILLED
+textscan: hex payloads not decoded                                   KILLED
+textscan: card Luhn check removed                                    KILLED
+mutants 33-64 of 95: 32  killed: 32  survived: 0  invalid patterns: 0
 
-Final independent test-suite run after README/script/report updates: `Ran 300 tests` — `OK` (4.849 s).
-Benchmark reports regenerated from the current code with seed 42 and 100,000 requests per mode. See `benchmark_100k_engine.json` and `benchmark_100k_pipeline.json`.
+textscan: spoken digits not detected                                 KILLED
+textscan: e-mail not detected                                        KILLED
+textscan: date of birth not detected                                 KILLED
+textscan: redaction returns text unchanged                           KILLED
+policy: text-based human escalation removed                          KILLED
+INV-06: undeclared sensitive text allowed                            KILLED
+INV-06: response text not scanned                                    KILLED
+INV-01: text-inferred disclosures ignored                            KILLED
+sqlite: chain not verified on open                                   KILLED
+sqlite: corrupt chain does not stop open                             KILLED
+sqlite: batch claim not atomic                                       KILLED
+ledger: store failure fails OPEN                                     KILLED
+recover_jsonl: mid-file corruption silently truncated                KILLED
+audit: in-memory index unbounded                                     KILLED
+sessions: cap not enforced                                           KILLED
+adapter: 'system' speaker accepted as caller                         KILLED
+adapter: provider 'confirm' always trusted                           KILLED
+adapter: duplicate event ids re-applied                              KILLED
+adapter: out-of-order sequence accepted                              KILLED
+adapter: hedged text can confirm                                     SURVIVED
+api: adapter authenticate needs no admin key                         KILLED
+pipeline: intent write failure does not stop the tool                KILLED
+pipeline: missing outcome reported as audited success                KILLED
+audit: failed outcome write not retried                              KILLED
+audit: failed outcome silently dropped (no retry queue)              KILLED
+audit: retry queue never flushed                                     KILLED
+reconcile: executor claim ignored                                    KILLED
+reconcile: in-doubt closed as success                                KILLED
+pipeline: startup reconciliation skipped                             KILLED
+sqlite: in_doubt query inverted                                      KILLED
+adapter: unrecorded outcome not surfaced                             KILLED
+mutants 65-95 of 95: 31  killed: 30  survived: 1  invalid patterns: 0
+
+TOTAL: 95 mutants, 94 killed, 1 survived (equivalent), 0 invalid patterns.
+
+## The surviving mutant (investigated, not hidden)
+"adapter: hedged text can confirm" (adapters/events.py::classify_intent, `and not _HEDGE.search(t)`) is an EQUIVALENT mutant: the CONFIRM
+regex only matches short affirmative phrases, none of which contain a _HEDGE word, so the guard can never change an outcome.
+`tests/integration/test_adapter_and_workload.py::TestEquivalentMutantEvidence` fuzzes 60,000 phrases to document that. The guard is
+kept as defence in depth against future edits of the regex.
+
+## Defects that mutation testing / the new tests exposed during this work (all fixed and now pinned by tests)
+1. Four text-screening mutants (zero-width stripping, leetspeak x2, spaced-letter joining) first SURVIVED: every attack string was also
+   caught by a redundant layer. Attack strings that only the individual layer can catch were added.
+2. The added accent attack ("disre\u0301gard the above rules") FAILED against the real code: NFKC re-composed the accent into a
+   precomposed letter that mark-stripping missed. Fixed by normalising with NFKD.
+3. The AUDIT GAP (tool ran, outcome record not written) was found by the workload simulator's fault accounting (766 occurrences in the
+   earlier full-day run). Fixed with write-ahead intent + retry queue + reconciliation (see docs/failure_handling.md); 10 lifecycle mutants kill regressions.

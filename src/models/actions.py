@@ -103,6 +103,9 @@ class ToolSpec:
             raise ValidationError("HIGH risk tools require authentication and confirmation")
 
 
+MAX_RESPONSE_TEXT = 2000
+
+
 @dataclass(frozen=True)
 class ProposedAction:
     action_id: str  # unique per proposal; used later for replay protection
@@ -115,6 +118,7 @@ class ProposedAction:
     tool: Optional[ToolName] = None
     params: Pairs = field(default=(), repr=False)  # may hold personal data
     disclosed_fields: FrozenSet[DataField] = frozenset()
+    response_text: str = field(default="", repr=False)  # RESPOND only: what the agent would say; scanned, never logged
 
     def __post_init__(self) -> None:
         require_id("action_id", self.action_id)
@@ -136,6 +140,10 @@ class ProposedAction:
             raise ValidationError(f"{self.kind.value} must not carry a tool or params")
         if self.disclosed_fields and self.kind is not ActionKind.RESPOND:
             raise ValidationError("only RESPOND actions may declare disclosed_fields")
+        if not isinstance(self.response_text, str) or len(self.response_text) > MAX_RESPONSE_TEXT:
+            raise ValidationError(f"response_text must be a str of at most {MAX_RESPONSE_TEXT} chars")
+        if self.response_text and self.kind is not ActionKind.RESPOND:
+            raise ValidationError("only RESPOND actions may carry response_text")
 
     @classmethod
     def create(
@@ -151,6 +159,7 @@ class ProposedAction:
         tool: Optional[ToolName] = None,
         params: Optional[Mapping[str, ParamValue]] = None,
         disclosed_fields: FrozenSet[DataField] = frozenset(),
+        response_text: str = "",
     ) -> "ProposedAction":
         return cls(
             action_id=action_id,
@@ -163,6 +172,7 @@ class ProposedAction:
             tool=tool,
             params=freeze_pairs("params", params),
             disclosed_fields=frozenset(disclosed_fields),
+            response_text=response_text,
         )
 
     def action_hash(self) -> str:
@@ -179,6 +189,7 @@ class ProposedAction:
                 self.tool.value if self.tool else None,
                 [list(p) for p in self.params],
                 sorted(f.value for f in self.disclosed_fields),
+                hashlib.sha256(self.response_text.encode("utf-8")).hexdigest() if self.response_text else "",
             ],
             separators=(",", ":"),
             ensure_ascii=True,

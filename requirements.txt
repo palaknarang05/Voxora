@@ -1,4 +1,5 @@
-# The core system (src/) uses ONLY the Python standard library: no runtime dependencies.
-# Optional: pytest can run the same tests (they are unittest-based, so they also run without it).
-# NOTE: this pin was NOT installed or executed in the build sandbox (no network there).
-pytest==8.3.3
+# Voxora has NO third-party runtime dependencies: src/ uses only the Python 3.12 standard library
+# (sqlite3, hashlib, hmac, threading, http.server, unicodedata, ...). Nothing is installed at build or run time.
+# This file exists so an evaluator's tooling finds an explicit, empty, pinned dependency set.
+# Python itself is pinned: see Dockerfile (python:3.12.3-slim) and pyproject.toml (requires-python).
+# Optional developer tooling lives in requirements-dev.txt (exact pins incl. transitive dependencies).

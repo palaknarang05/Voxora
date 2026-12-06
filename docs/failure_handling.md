@@ -1,34 +1,54 @@
-# Failure handling: what is rejected, what needs a person
+# Failure handling: what is rejected, what is retried, what is reconciled
 
-Principle: if safety verification cannot be trusted, nothing consequential runs.
-"Rejected" = fails closed automatically, nothing executed. "Manual" = a human must reconcile.
-Each row names the test that exercises it.
+Principle: if safety verification or its evidence cannot be trusted, nothing consequential runs, and the system never reports an
+audited success unless the durable record exists. "Rejected" = fails closed, nothing executed. Every row names a test.
 
-| Situation | Outcome | Recovery | Test |
+## Record vocabulary (read this first)
+| Term | Meaning |
+|---|---|
+| **Durable record** | Appended to the hash chain (SQLite commit / file append succeeded). Only these count as audit evidence. |
+| **Failed write** | The sink raised. Nothing was appended; chain state does not advance. |
+| **Retried write** | An outcome write that failed once is attempted once more immediately. |
+| **Queued outcome** | After two failures the outcome record waits in a bounded (10,000) in-memory queue; it is flushed, in order, before the next audit write. Lost if the process dies; overflow is counted in `dropped_outcomes`. |
+| **In-doubt action** | An `intent` record with no `execution` (outcome) and no `reconciliation` record. The tool may or may not have run. |
+| **Reconciliation record** | Written at startup (`reporting/reconcile.py`) to close an in-doubt intent. Status `not_started` (no executor claim: the handler was never entered) or `attempted_outcome_unknown` (claim present: the handler was entered). It never states success. |
+| **Unknown outcome** | `attempted_outcome_unknown`: only the downstream system's own records can settle it (manual). The action id stays spent, so it cannot be replayed. |
+
+## Execution lifecycle
+`decision(ALLOW)` → `intent` → tool handler → `execution` (outcome). Only tool calls have intent/outcome records.
+| Failure point | Result | Evidence in the chain | Test |
 |---|---|---|---|
-| Session id unknown / session closed | BLOCK `malformed_input`, audited | none: open a session | `test_closed_session_cannot_be_used`, `test_invalid_session_and_malformed_action_are_still_recorded` |
-| Inconsistent session state (e.g. authenticated without account) | BLOCK via INV-09 / INV-01 | investigate the bug that corrupted state (manual) | `test_corrupt_session_state_violates`, `test_inconsistent_state_authenticated_without_account_fails_closed` |
-| Event replayed / out of order / wrong session | `SessionStateError`, state untouched | none | `test_rejects_other_call_replay_gap_and_time_travel`, `test_event_intake_rejects_bad_events_and_unknown_sessions` |
-| Unknown tool | BLOCK `unknown_tool`; executor also rejects | none | `test_unknown_tool_blocked_with_distinct_cause`, `test_unknown_tool_rejected` |
-| Invalid / extra / missing parameters | BLOCK `malformed_input` before any check; executor re-validates | agent must send a corrected NEW proposal | `test_invalid_params_blocked_before_checks`, `test_param_validation_rules` |
-| Missing / ambiguous / expired / stale / reused confirmation | BLOCK INV-03; executor re-checks and spends the confirmation | agent asks again; user must say an explicit yes | S05, S07 adversarial classes, `test_expired_confirmation_rejected_at_execution` |
-| An invariant check raises | BLOCK `verification_error` (exception message is not logged) | fix the check (manual) | `test_check_exception_blocks_with_error_cause_not_violation` |
-| An invariant check is too slow | BLOCK `verification_timeout` (post-hoc; a check that never returns would hang its thread) | fix/isolate the check (manual) | `test_slow_check_times_out_and_blocks` |
-| A check returns garbage / the wrong invariant id | BLOCK `invalid_check_result` | fix the check (manual) | `test_non_result_return_blocks`, `test_result_for_wrong_invariant_blocks` |
-| Registry incomplete or not frozen | engine refuses to start | fix configuration | `test_incomplete_registry_refuses_to_start`, `test_unfrozen_registry_refuses_to_start` |
-| Duplicate action id | BLOCK INV-08 (first submission wins) | send a NEW action id | `test_duplicate_action_id_blocked_by_inv08`, S12 |
-| Forged / edited / expired / foreign / reused token | executor rejects, nothing runs | re-verify through the pipeline | `TestExecutorRejects` |
-| Session changed between verification and execution | executor rejects `state_changed` | re-propose against current state | `test_state_changed_since_verification` |
-| **Audit decision record cannot be written** | **BLOCK `audit_failure`: an otherwise ALLOWed action does NOT run** | restore storage, re-propose | `test_audit_failure_prevents_execution_of_allowed_action` |
-| **Tool handler raises** | `failed`; action id, token id AND confirmation stay spent (no automatic retry) | **manual:** check the downstream system's real state; then a new proposal + a new confirmation | `test_handler_failure_is_contained_and_ids_stay_spent` |
-| **Execution record cannot be written after the tool ran** | tool already ran, `ProcessResult.audit_gap=True` | **manual reconciliation:** the log lacks the execution record | `test_execution_record_failure_sets_audit_gap_flag` |
-| Audit file edited / truncated | `verify_chain()` reports the first bad line | investigate (manual) | `TestHashChain` |
-| API: malformed action fields / unknown tool string | audited BLOCK (422 / 200), nothing executes | agent sends a corrected proposal | `test_malformed_actions_are_audited_blocks_not_crashes`, `test_unknown_tool_is_a_blocked_and_audited_verdict` |
-| API: wrong or missing admin key / key not configured | 401 / 503; no authentication happens | operator sets `VSAFETY_ADMIN_KEY` | `test_admin_endpoint_security` |
-| API: audit cannot be written | BLOCK `audit_failure`; nothing executes | restore storage | `test_audit_failure_returns_503_and_nothing_executes` |
-| API: oversized body / invalid JSON | 413 / 400 | none | `test_status_codes` |
-| Process crash mid-execution | NOT handled: ledger and sessions are in memory | **manual:** state is lost on restart; reconcile via the audit log | (documented limitation) |
+| Decision write fails | BLOCK `audit_failure`, nothing runs. The decision record is **permanently absent** (never recovered). Applies to any proposal, including ones that would have been blocked anyway. | nothing | `test_audit_failure_prevents_execution_of_allowed_action` |
+| Intent write fails | BLOCK `audit_failure`, **tool not started**, action id stays spent. | an `ALLOW` decision with **no intent**: means "approved but never started" (in a 3,000-call run, 17 intent failures = 17 such ALLOW decisions) | `test_intent_write_failure_means_tool_not_started` |
+| Outcome write fails once | Retried; reported `outcome_recorded=true`. | normal | `test_single_failure_is_retried_and_reported_recorded` |
+| Outcome write fails twice | Tool ran; result has `audit_gap=true`, `outcome_recorded=false`; adapter/API add an explicit "NOT durably recorded" warning; record queued. | open intent until flushed | `test_persistent_failure_is_never_reported_as_audited_success`, `test_adapter_surfaces_the_gap` |
+| Storage recovers | Queue flushed in order; intent closed by the real outcome. | outcome precedes later intents | `test_pending_outcome_is_flushed_in_order_when_storage_recovers` |
+| Queue overflows | Counted (`dropped_outcomes`); intent stays open for restart reconciliation. | open intent | `test_overflowing_retry_queue_is_counted_and_leaves_intent_open` |
+| Process dies inside the tool handler | Restart: reconciliation `attempted_outcome_unknown`; replay of that action id blocked (INV-08). | reconciliation record | `test_crash_inside_tool_handler_is_reconciled_as_outcome_unknown` |
+| Process dies after intent, before handler | Restart: reconciliation `not_started`. | reconciliation record | `test_crash_before_handler_entered_is_reconciled_as_not_started` |
+| Outage outlasts the process (queue lost) | Restart closes the intent as `attempted_outcome_unknown`. | reconciliation record | `test_outcome_storage_outage_then_restart_closes_the_intent` |
+| Second restart | Nothing left to reconcile (idempotent). | none added | same test |
+| Threads + flaky outcome writes | All 150 reads run exactly once; every intent closed after flush; chain valid. | valid chain | `test_flaky_outcomes_across_threads_end_with_closed_intents_and_valid_chain` |
+| Tool handler raises | `failed`; action id, token id and confirmation stay spent (no automatic retry). Manual check of the downstream system. | outcome `failed` | `test_handler_failure_is_contained_and_ids_stay_spent` |
 
-Design choice: everything is spent BEFORE the tool handler runs. That makes a failed
-handler look like "possibly executed" rather than "safe to retry", which is the correct
-bias for money-moving tools.
+## Other failures
+| Situation | Outcome | Recovery |
+|---|---|---|
+| Unknown/closed session, bad parameters, unknown tool | audited BLOCK `malformed_input` / `unknown_tool` | send a corrected NEW proposal |
+| Replay / out-of-order / duplicate event or action id | event rejected; duplicate action BLOCK INV-08 | none |
+| Missing, ambiguous, expired, stale or reused confirmation | BLOCK INV-03; executor re-checks and spends it | ask again; explicit yes |
+| An invariant check raises / is slow / returns garbage | BLOCK `verification_error` / `verification_timeout` (post-hoc) / `invalid_check_result` | fix the check |
+| Forged, edited, expired, foreign or reused token | executor rejects | re-verify |
+| Session changed after verification | executor rejects `state_changed` | re-propose |
+| Audit chain edited, record deleted, torn file tail | `verify_chain`; opening a SQLite store with a broken chain raises `AuditCorruption`; `recover_jsonl` truncates only a torn final line and refuses mid-file corruption | investigate (manual) |
+| Replay ledger store fails | claim refused (fail closed) | restore storage |
+| Adapter: untrusted speaker, bad ids, unknown call | 4xx, nothing applied | fix the integration |
+| API: bad/missing admin key, oversized body, invalid JSON | 401/503, 413, 400 | operator action |
+
+## Remaining limitations
+* Decision records lost to a failed write are not recoverable, and a lost decision on a proposal that would have been blocked is indistinguishable
+  afterwards from one that would have been allowed (the result reports `audit_failure`, not the original reason).
+* Reconciliation cannot tell whether a handler that was entered completed; that needs the downstream system.
+* The retry queue is in memory: it protects against transient storage errors, not process death (reconciliation covers that).
+* Check timeouts are post-hoc; a check that never returns would hang its thread.
+* Sessions and tokens are in memory (the token key is per process); only audit chain and replay claims are durable.

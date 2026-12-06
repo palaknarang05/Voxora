@@ -23,7 +23,7 @@ class TestFullWorkflow(unittest.TestCase):
         self.assertFalse(blocked.executed)
         self.assertEqual(h.sys.backend.call_log, [("get_account_info", "acc-alice")])
         kinds = [(r["record_type"], r.get("verdict")) for r in h.audit_records()]
-        self.assertEqual(kinds, [("decision", "ALLOW"), ("execution", None), ("decision", "BLOCK")])
+        self.assertEqual(kinds, [("decision", "ALLOW"), ("intent", None), ("execution", None), ("decision", "BLOCK")])
 
     def test_confirmation_request_registers_state_only_when_allowed(self):
         h = Harness(); h.session("s1"); h.user("s1")           # unauthenticated

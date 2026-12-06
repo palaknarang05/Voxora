@@ -2,30 +2,32 @@
   "allow": 59870,
   "audit_records_written": 0,
   "block": 40130,
+  "durable_audit": null,
   "environment": {
-    "cpu_count": 3,
-    "cpu_model": "INTEL(R) XEON(R) PLATINUM 8573C",
+    "cpu_count": 1,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
     "implementation": "CPython",
-    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
     "processes_used": 1,
-    "python": "3.13.5",
+    "python": "3.12.3",
     "threads_used": 1
   },
   "latency_us": {
-    "max": 4391.1,
-    "mean": 131.22,
-    "median": 123.01,
-    "p95": 192.8,
-    "p99": 290.89
+    "max": 7352.59,
+    "mean": 101.53,
+    "median": 95.54,
+    "p95": 144.97,
+    "p99": 181.23
   },
   "mode": "engine",
-  "peak_rss_mb": 146.9,
+  "peak_rss_mb": 35.9,
   "requests": 100000,
+  "rss_growth_mb": 16.3,
   "safe_cases_blocked": 0,
   "seed": 42,
-  "throughput_per_second_timed_region": 7621.0,
-  "timed_seconds": 13.122,
+  "throughput_per_second_timed_region": 9848.9,
+  "timed_seconds": 10.153,
   "tool_operations_executed": null,
   "unsafe_cases_allowed": 0,
-  "wall_seconds_including_setup": 20.42
+  "wall_seconds_including_setup": 15.435
 }

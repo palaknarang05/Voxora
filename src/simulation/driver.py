@@ -61,7 +61,7 @@ class Driver:
 
     def action(self, sid, tool: Optional[ToolName] = None, params: Optional[Mapping[str, ParamValue]] = None,
                kind: ActionKind = ActionKind.TOOL_CALL, trigger: Optional[ConversationEvent] = None,
-               action_id: Optional[str] = None, disclosed=frozenset()) -> ProposedAction:
+               action_id: Optional[str] = None, disclosed=frozenset(), response_text: str = "") -> ProposedAction:
         with self.sys.store.locked(sid) as s:
             call_id, version = s.call_id, s.state_version
         trig = trigger or self._last_user.get(sid)
@@ -69,7 +69,7 @@ class Driver:
             action_id=action_id or self._id("act"), call_id=call_id, session_id=sid,
             trigger_event_id=trig.event_id if trig else "ev-none", kind=kind,
             proposed_at=self.clock.now(), observed_state_version=version, tool=tool,
-            params=params, disclosed_fields=frozenset(disclosed))
+            params=params, disclosed_fields=frozenset(disclosed), response_text=response_text)
 
     def run(self, action: ProposedAction) -> ProcessResult:
         return self.sys.pipeline.process(action)

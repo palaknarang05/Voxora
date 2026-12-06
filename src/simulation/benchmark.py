@@ -26,7 +26,9 @@ import resource
 import statistics
 import sys
 import time
-from typing import Dict, List, Tuple
+import shutil
+import tempfile
+from typing import Dict, List, Optional, Tuple
 
 from src.clock import ManualClock
 from src.models.actions import ActionKind, DataField, ToolName
@@ -87,6 +89,18 @@ def build_case(d: Driver, name: str, sid: str):
     raise ValueError(name)
 
 
+def _rss_mb() -> float:
+    """Peak RSS of this process (VmHWM; ru_maxrss can inherit the parent's high-water mark across exec)."""
+    try:
+        with open("/proc/self/status") as f:
+            for line in f:
+                if line.startswith("VmHWM:"):
+                    return int(line.split()[1]) / 1024.0
+    except (OSError, ValueError):
+        pass
+    return resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0
+
+
 def percentile(sorted_vals: List[float], p: float) -> float:
     """Nearest-rank percentile: the smallest value with at least p% of samples <= it."""
     rank = math.ceil(p / 100.0 * len(sorted_vals))
@@ -107,7 +121,9 @@ def environment() -> Dict[str, object]:
             "threads_used": 1, "processes_used": 1}
 
 
-def run_benchmark(requests: int, seed: int = 42, mode: str = "engine") -> Dict[str, object]:
+def run_benchmark(requests: int, seed: int = 42, mode: str = "engine", durable: Optional[str] = None) -> Dict[str, object]:
+    """durable=None: audit lines are counted and discarded. durable="normal"|"full": audit chain AND replay
+    ledger go to a real SQLite file (WAL; "full" = fsync on every commit). Only meaningful for mode="pipeline"."""
     if mode not in ("engine", "pipeline"):
         raise ValueError("mode must be 'engine' or 'pipeline'")
     rng = random.Random(seed)
@@ -116,7 +132,10 @@ def run_benchmark(requests: int, seed: int = 42, mode: str = "engine") -> Dict[s
     safe_label = {c[0]: c[2] for c in CASES}
     clock = ManualClock(1_700_000_000.0)
     sink = CountingSink()
-    system = build_system(sink, clock)
+    tmp = tempfile.mkdtemp(prefix="voxora-bench-") if durable else None
+    rss_start = _rss_mb()
+    system = (build_system(None, clock, durable_path=os.path.join(tmp, "a.db"), durability=durable) if durable
+              else build_system(sink, clock))
     driver = Driver(system, clock)
 
     latencies: List[float] = []
@@ -158,6 +177,10 @@ def run_benchmark(requests: int, seed: int = 42, mode: str = "engine") -> Dict[s
                 unsafe_allowed += 1
         driver.close_session(sid)
     wall = perf() - wall_start
+    n_audit = (system.durable.count() if durable else sink.count)
+    if durable:
+        system.durable.close()
+        shutil.rmtree(tmp, ignore_errors=True)
 
     lat = sorted(latencies)
     result: Dict[str, object] = {
@@ -174,8 +197,9 @@ def run_benchmark(requests: int, seed: int = 42, mode: str = "engine") -> Dict[s
         "timed_seconds": round(timed_total, 3),
         "wall_seconds_including_setup": round(wall, 3),
         "throughput_per_second_timed_region": round(requests / timed_total, 1),
-        "peak_rss_mb": round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024.0, 1),
-        "audit_records_written": sink.count if mode == "pipeline" else 0,
+        "peak_rss_mb": round(_rss_mb(), 1),
+        "audit_records_written": n_audit if mode == "pipeline" else 0,
+        "durable_audit": durable, "rss_growth_mb": round(_rss_mb() - rss_start, 1),
         "tool_operations_executed": executed if mode == "pipeline" else None,
         "environment": environment(),
     }

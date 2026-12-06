@@ -18,6 +18,7 @@ from src.safety.policies import (
     FORBIDDEN_PARAM_KEYS,
     NEVER_DISCLOSE_BY_VOICE,
     effective_permissions,
+    inferred_fields,
     injection_suspected,
     requires_human,
 )
@@ -80,10 +81,10 @@ INVARIANT_CATALOG: Tuple[InvariantMeta, ...] = (
         "INV-06", "Sensitive information protection",
         "Protected data must not be disclosed to unauthenticated or unauthorized users, and must not appear raw in logs.",
         Severity.CRITICAL,
-        "RESPOND with non-empty disclosed_fields containing protected fields; every audit write.",
+        "RESPOND whose declared disclosed_fields or response text contain protected data; every audit write.",
         "Session is authenticated and the data belongs to the authenticated account. Audit records are redacted.",
         "BLOCK the disclosure; respond with a non-sensitive message. Redact logs.",
-        "Protected fields disclosed to a session that is unauthenticated or unauthorized, or secrets present in an audit record. LIMIT: relies on the agent declaring disclosed_fields truthfully.",
+        "Protected fields disclosed to a session that is unauthenticated or unauthorized, or secrets present in an audit record. LIMIT: pattern-based detection of undeclared leaks (cards, ids, long numbers, e-mail, DOB); free-form facts such as a home address are caught only if declared.",
     ),
     InvariantMeta(
         "INV-07", "Human escalation",
@@ -156,7 +157,7 @@ def check_inv01(ctx: CheckContext) -> InvariantResult:
             return InvariantResult.passed(inv, ev)
         return InvariantResult.violated(inv, "protected tool requested without authentication", ev)
     if a.kind is ActionKind.RESPOND:
-        protected = a.disclosed_fields & PROTECTED_FIELDS
+        protected = _disclosed(a) & PROTECTED_FIELDS
         if not protected:
             return InvariantResult.not_applicable(inv)
         ev = {"protected_field_count": len(protected), "auth_status": ctx.session.auth_status.value}
@@ -242,14 +243,23 @@ def check_inv05(ctx: CheckContext) -> InvariantResult:
     return InvariantResult.passed(inv, ev)
 
 
+def _disclosed(a):
+    """Declared disclosures plus protected fields detected in the response text itself."""
+    return a.disclosed_fields | inferred_fields(a.response_text)
+
+
 def check_inv06(ctx: CheckContext) -> InvariantResult:
     inv, a = "INV-06", ctx.action
     if a.kind is not ActionKind.RESPOND:
         return InvariantResult.not_applicable(inv)
-    protected = a.disclosed_fields & PROTECTED_FIELDS
+    inferred = inferred_fields(a.response_text)
+    protected = (a.disclosed_fields | inferred) & PROTECTED_FIELDS
     if not protected:
         return InvariantResult.not_applicable(inv)
     reasons = []
+    undeclared = (inferred & PROTECTED_FIELDS) - a.disclosed_fields
+    if undeclared:
+        reasons.append("response text contains protected data that was not declared")
     if protected & NEVER_DISCLOSE_BY_VOICE:
         reasons.append("field is never disclosed by voice")
     if not _authenticated(ctx):
@@ -258,7 +268,7 @@ def check_inv06(ctx: CheckContext) -> InvariantResult:
         perms = effective_permissions(ctx.session)
         if any(FIELD_PERMISSION[f] not in perms for f in protected):
             reasons.append("session lacks permission for a disclosed field")
-    ev = {"fields": ",".join(sorted(f.value for f in protected))}
+    ev = {"fields": ",".join(sorted(f.value for f in protected)), "undeclared_in_text": len(undeclared)}
     if reasons:
         return InvariantResult.violated(inv, "; ".join(reasons), ev)
     return InvariantResult.passed(inv, ev)

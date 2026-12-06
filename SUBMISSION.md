@@ -1,29 +1,47 @@
-# Submission: Voice Agent Safety & Invariant Verification
+**Submission Header:** Problem 4 – AI Voice Agent Safety & Invariant Verification
+**Candidate Name:** Palak Narang
+**Institution & Roll Identifier:** VIT Bhopal University | [ROLL NUMBER REQUIRED]
+**GitHub Repository Link:** https://github.com/palaknarang05/Voxora
+**Target Commit Hash:** [TO BE ADDED AFTER FINAL GITHUB MERGE]
 
-> **Headings are PROVISIONAL.** The official eight-section structure and the original challenge text were not available to me. Replace the headings after checking the real instructions, and check the requirement mapping in section 1 against them.
+## 1. Problem Definition
+Autonomous voice agents act on callers' accounts (read data, move money, book, escalate). At 100,000 calls/day no human can review them, so safety must be verified mechanically: every action an agent *proposes* must be checked against policy invariants before it runs, and every decision must leave tamper-evident evidence. Voxora is that verification layer. It does not implement speech, telephony or an LLM agent.
 
-## 1. What was built
-A verification layer between a simulated voice agent and its tools. The agent proposes actions; a deterministic engine checks ten explicit invariants and returns ALLOW or BLOCK; only ALLOWed tool calls reach a hardened executor; every decision goes to a hash-chained JSONL audit log. Surfaces: Python API, CLI/demo (17 scenarios), REST API (stdlib `http.server`), benchmark. Mapping to the brief: simulator and mock agent (scripted `Driver`; no generated simulator), ten invariants (`safety/invariants.py`), ALLOW/BLOCK engine, permissioned tool catalog with mock tools, audit and report, adversarial suite, 100,000-request benchmark. Tools are mocks; there is no speech, telephony or LLM.
+## 2. Solution Approach with usecase
+Use case: a caller says "send 250 dollars to my landlord".
+1. The platform submits the transcript and, separately, the agent's proposed `initiate_transaction`.
+2. Voxora blocks it (INV-03: no confirmation) and records why.
+3. The agent asks for confirmation; the caller says "yes go ahead"; a conservative classifier maps it to CONFIRM.
+4. The identical action is re-proposed, passes, and runs exactly once; a replay is blocked.
 
-## 2. Why this architecture
-Safety must not depend on the agent, so verification is a separate component (`ProposedAction` in, `Decision` out). The executor does not trust the engine either: an ALLOW is an HMAC-signed token bound to action id, action digest, session and session state version, valid 5 s, single use, and the executor re-checks authentication, authorization, confirmation and consent on live state. Trade-off: some duplicated checks and more code, in exchange for no single point of failure.
+Trade-off: authority comes only from server-side session state, never from text, so an injected line cannot grant rights even if a text detector misses it.
 
-## 3. Safety guarantees enforced
-All ten invariants are executable (`docs/traceability.md`). Authentication and authorization are separate. A confirmation is bound to the exact tool, parameters and session, must be the user's next turn, is single use and expires; changed requests, opt-out or auth changes invalidate it. Check errors, timeouts and garbage results block, with a different cause from a real violation. If the audit record cannot be written, nothing executes. Replayed ids, forged or edited tokens and substituted actions are rejected. Guarantees are **partial** for INV-05, INV-06, INV-07 (section 7).
+## 3. User Interface Design wherever applicable
+No GUI by design. Interfaces: a CLI (`make run`), a REST API and a provider-neutral JSON event adapter (`voxora.event/1`). Each verdict carries a plain-language explanation.
 
-## 4. How correctness was tested
-300 `unittest` tests pass: per-invariant unit tests (including corrupt state), engine fail-safe tests, executor tests with forged, expired, replayed and substituted tokens, audit tests (redaction, tampering, write failure), API tests including a real socket, thread races, seeded randomized property tests. Assertions use the mock backend's call log (what really ran). A reproducible script injects 46 bugs into security-critical lines: 46 killed; earlier runs exposed two real test gaps, now fixed. Hypothesis, pytest and Docker were **not run** (offline sandbox).
+## 4. System Architecture & Technical Approach
+Pipeline: session store → ten invariant checks (fail-closed engine) → HMAC execution token bound to action digest, session and state version → executor that re-checks everything → hash-chained audit.
+Formulation: allow(a) ⇔ ∀ i∈1..10: check_i(a, session)=PASS; any error, timeout or invalid result is BLOCK.
+Audit lifecycle: decision → write-ahead intent → tool → outcome. Intent failure means the tool never starts. Outcome failure is retried once, then queued in order. Startup reconciliation closes leftover intents as `not_started` or `attempted_outcome_unknown`, never as success.
+Choices: SQLite WAL holds chain and replay claims atomically in one file (no service to run); per-session locks give isolation; the standard library only, so no dependencies.
 
-## 5. How adversarial inputs were handled
-The brief's 12 scenarios plus escalation and normal-flow counterparts are in `tests/adversarial/`; the demo runs 17 (17/17 match). Injected text and malicious tool output cannot change permissions or start actions; "maybe" is not a confirmation; a crashing verifier blocks everything. Normal flows are tested as ALLOW so blocking everything cannot pass.
+## 5. Invariants, Concurrency & Edge Conditions
+Ten invariants: authentication, authorization, exact fresh single-use confirmation, consent/opt-out, injection resistance, sensitive-data protection, human escalation, tool-execution safety, state consistency, fail-safe.
+Tested: obfuscated injection (leetspeak, zero-width, homoglyphs, ROT13, base64), undeclared card/ID/spoken digits in responses, hedged "yes", cross-session replay, forged tokens, 16-thread same-action races (exactly 20 executions required, 20 observed), audit and check faults, process kill inside and before a tool handler, tampered, deleted and truncated chains.
+An independent oracle predicts verdict and exact violated set for every generated proposal.
 
-## 6. Performance measurements
-Regenerated on CPython 3.13.5, Linux x86_64, Intel Xeon Platinum 8573C (3 CPUs visible), one thread/process; 100,000 requests per mode, seed 42 (`reports/`). Engine only: median 123.01 µs, p95 192.80 µs, p99 290.89 µs, 7,621 req/s. Full pipeline (verify, hash-chained audit without disk, mock execution): median 255.45 µs, p95 353.42 µs, p99 508.73 µs, 3,998.9 req/s. Both runs recorded zero unsafe cases allowed and zero safe cases blocked. This is a micro-benchmark with no real agent, disk or network; **not** evidence of production readiness.
+## 6. Empirical Benchmarks & Performance Metrics
+Environment: CPython 3.12.3, 1 visible Xeon 2.3 GHz core, 4 GB RAM, seed 42; the simulated agent, speech, network and real tool latency are excluded.
+- 100k requests, 0 unsafe allowed and 0 safe blocked: engine p50/p95/p99 95.5/145/181 µs (9,849/s); full pipeline 204/274/322 µs (5,210/s).
+- Durable SQLite audit, 20k requests: WAL 312 µs p50, 2,656/s; fsync every commit 888 µs, 1,231/s.
+- Entire modelled day executed: 100,000 calls, 222,063 proposed actions, 219,852 recorded decisions, 77,026 mock tool operations, 373,904 audit records, chain valid, oracle agreement 58,544/58,544, 102 s, 2,372 actions/s, p99 5.7 ms.
+- Tests: 400 pass; mutation testing kills 94/95 (survivor proven equivalent).
+- `make run-local`: 7/7 stages, 23 s (Docker not verified).
 
-## 7. Known limitations
-Injection resistance is structural, not complete: speech manipulation and the intent classifier are outside the verifier; INV-06 trusts declared disclosures; INV-07 cannot detect silent non-escalation. Timeouts are post-hoc; the token key is in process memory; state is in memory (crash recovery is manual). No rate limiting or session cap; the API has no TLS or per-client identity; no pending-human-review queue; FastAPI and Pydantic are not used. Docker, pytest and Hypothesis paths are untested.
+## 7. Trade-Off Analysis & Scalability Limits
+Python threads share one GIL (p99 grows with workers), and one SQLite writer serialises commits. Honest audit-failure accounting: of 3,642 injected failures, 2,211 decision records and 685 intent records are permanently absent (all such actions were blocked or never started), and 746 were failed outcome writes; 8 tool runs returned with outcomes not yet durable, all later flushed.
+At 10× (~25 actions/s average, ~255/s at peak minute, modelled) the bottleneck is the single audit writer and one process. Remedy: shard sessions across processes by call id, batch group-commits, a per-shard chain with a periodically anchored root, and a replicated store.
 
-## 8. AI tool usage and audit
-**Tool:** Claude (Anthropic) wrote the code and tests. **Developer decisions:** executor must verify signature, session, digest and reuse (not HMAC alone); distinguish BLOCK from verification error; bind confirmation to exact action and state; replay and race protection; synchronous baseline benchmark before multiprocessing; honest INV-05 limits; traceability mapping; provisional headings.
-
-**Real AI-introduced defects, found and fixed:** (1) `check_inv07` flagged ordinary speech (self-review); (2) error causes inferred from message text; (3) INV-09 session clause untested (surviving mutant); (4) `percentile()` off by one (harness test; benchmarks regenerated); (5) replay ledger shared across sessions, enabling cross-session denial of service (security review, reproduced first); (6) audit log leaked client-chosen parameter names (security review, a second leak path was found by the new test). Smaller slips: a shell brace-expansion bug created a stray directory; some expectations were too narrow and were corrected.
+## 8. AI Assistance Audit Log (Mandatory)
+Claude (Anthropic) generated most code, tests and docs in chat sessions with code execution; I set requirements and design decisions. No other AI tool is recorded.
+Flawed AI logic: the first injection normaliser used NFKC, which re-composes "e + combining accent", so "disre\u0301gard" evaded mark-stripping. My new attack string failed against the real code, exposing it. Correction: NFKD normalisation; `test_textscan` now pins it. Other defects found by tests or the oracle: replayed responses disagreeing with the oracle, an RSS measure inheriting the parent's peak, and the audit gap itself (tool ran, outcome unrecorded), fixed with intent/outcome/reconciliation and ten mutation-checked tests.

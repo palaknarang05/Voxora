@@ -1,0 +1,108 @@
+{
+  "command": "scripts/benchmark_suite.py --full-day",
+  "environment": {
+    "cpu_count": 1,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "implementation": "CPython",
+    "mem_total_mb": 3992,
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "processes_used": 1,
+    "python": "3.12.3",
+    "threads_used": 1
+  },
+  "full_day_execution": {
+    "config": {
+      "audit_failure_rate": 0.01,
+      "backend": "sqlite",
+      "burst_minutes": 6,
+      "burst_multiplier": 6.0,
+      "bursts": 3,
+      "daily_calls": 100000,
+      "db_path": null,
+      "durability": "normal",
+      "duration_median_s": 210.0,
+      "duration_sigma": 0.75,
+      "hostile_fraction": 0.08,
+      "seed": 42,
+      "simulate_calls": 100000,
+      "tool_failure_rate": 0.02,
+      "workers": 1
+    },
+    "environment": {
+      "cpu_count": 1,
+      "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+      "implementation": "CPython",
+      "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+      "processes_used": 1,
+      "python": "3.12.3",
+      "threads_used": 1
+    },
+    "executed": {
+      "allow": 151432,
+      "allows_converted_to_block_by_audit_failure": 2896,
+      "audit_records": 373904,
+      "audit_write_failures_injected": 3642,
+      "block": 70631,
+      "conversation_events_honest_scripts": 128732,
+      "decision_records_lost_to_audit_failure": 2211,
+      "execution_records": 77026,
+      "honest_calls": 91976,
+      "hostile_calls": 8024,
+      "in_doubt_intents_after_recovery": 0,
+      "intent_records": 77026,
+      "intent_records_lost_tool_not_started": 685,
+      "mock_tool_operations_run": 77026,
+      "outcome_write_failures_injected": 746,
+      "outcomes_deferred_to_retry_queue": 8,
+      "outcomes_still_queued_before_recovery": 0,
+      "proposed_actions": 222063,
+      "safety_evaluations_recorded": 219852,
+      "sessions_opened": 100000,
+      "share_of_day": 1.0,
+      "simulated_calls": 100000,
+      "tool_failures_injected_after_commit": 10782,
+      "tools_ran_outcome_unrecorded_at_return": 8
+    },
+    "ok": true,
+    "performance": {
+      "actions_per_s": 2371.8,
+      "audit_db_bytes": 665124864,
+      "latency_us": {
+        "max": 13392.2,
+        "p50": 266.4,
+        "p95": 492.8,
+        "p99": 5680.6
+      },
+      "peak_rss_mb": 94.8,
+      "rss_growth_mb": 73.4,
+      "wall_s_execution": 93.63,
+      "wall_s_total": 102.14
+    },
+    "safety": {
+      "audit_chain_ok": true,
+      "honest_script_expectations_failed": 0,
+      "hostile_oracle_agreement": "58544/58544",
+      "problems": [],
+      "replay_claims_in_memory": 0,
+      "sessions_left_open": 0
+    },
+    "schedule_model_full_day": {
+      "call_duration_s": {
+        "mean": 278.0,
+        "p50": 209.2,
+        "p95": 720.7,
+        "p99": 1201.7
+      },
+      "calls": 100000,
+      "mean_arrival_rate_per_s": 1.157,
+      "mean_concurrent_calls": 321.8,
+      "peak_arrival_rate_per_s": 11.57,
+      "peak_concurrent_calls": 2600,
+      "peak_minute": "19:13",
+      "peak_minute_calls": 694
+    }
+  },
+  "full_day_wall_s": 102.5,
+  "seed": 42,
+  "started_unix": 1796522463
+}

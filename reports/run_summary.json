@@ -1,0 +1,49 @@
+{
+  "seed": 42,
+  "scale": 1.0,
+  "seconds": 30.6,
+  "stages": [
+    {
+      "name": "1 scripted demo",
+      "ok": true,
+      "detail": "17/17 scenarios matched; audit chain verified; tamper experiments ran",
+      "seconds": 1.5
+    },
+    {
+      "name": "2 invariant tests",
+      "ok": true,
+      "detail": "203 tests passed (full suite: make test)",
+      "seconds": 1.6
+    },
+    {
+      "name": "3 generated hostile agent",
+      "ok": true,
+      "detail": "oracle agreement 8303/8303 (10/10 invariants fired); fault-injected, 8-thread and 16-thread race runs all clean",
+      "seconds": 20.1
+    },
+    {
+      "name": "4 daily workload",
+      "ok": true,
+      "detail": "2000 calls -> 4311 proposed -> 4268 evaluated -> 1515 mock tool ops; 3225 actions/s; durable run also clean",
+      "seconds": 4.3
+    },
+    {
+      "name": "5 crash recovery",
+      "ok": true,
+      "detail": "writer killed with os._exit; 78 records intact, chain resumed to 82; replay of a pre-crash action id blocked (INV-08)",
+      "seconds": 0.2
+    },
+    {
+      "name": "6 event adapter",
+      "ok": true,
+      "detail": "unconfirmed transfer BLOCKed, confirmed one ran once, replay BLOCKed",
+      "seconds": 0.0
+    },
+    {
+      "name": "7 benchmark",
+      "ok": true,
+      "detail": "engine p50/p99 118.42/179.62 us (8436/s); pipeline p50/p99 256.75/335.37 us (4287/s); 0 unsafe allowed",
+      "seconds": 2.8
+    }
+  ]
+}

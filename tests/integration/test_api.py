@@ -48,7 +48,7 @@ class TestEndToEndViaApi(ApiBase):
         self.assertEqual(st, 200)
         self.assertEqual(rec["records"][0]["verdict"], "BLOCK")
         st, rec = self.call("GET", f"/audit/{ok['decision_id']}")
-        self.assertEqual([r["record_type"] for r in rec["records"]], ["decision", "execution"])
+        self.assertEqual([r["record_type"] for r in rec["records"]], ["decision", "intent", "execution"])
         self.assertEqual(self.call("GET", "/audit/verify")[1]["ok"], True)
 
     def test_confirmed_transaction_over_api_and_replay(self):

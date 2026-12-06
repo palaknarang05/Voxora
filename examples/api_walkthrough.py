@@ -51,12 +51,21 @@ def main() -> None:
         ("unknown tool -> BLOCK", "POST", "/sessions/call-42/actions",
          {"kind": "tool_call", "tool": "wire_all_funds", "params": {}}, None),
         ("verify audit chain", "GET", "/audit/verify", None, None),
+        ("newest BLOCK decisions", "GET", "/decisions?verdict=BLOCK&limit=2", None, None),
     ]
+    shown_explanation = False
     for title, method, path, body, headers in steps:
         status, resp = call(method, path, body, headers)
-        summary = {k: resp[k] for k in ("verdict", "cause", "violated_invariants", "executed", "detail", "status")
+        summary = {k: resp[k] for k in ("verdict", "cause", "violated_invariants", "executed", "detail", "status",
+                                        "records")
                    if k in resp}
+        if "decisions" in resp:
+            summary = [(d["decision_id"], d["tool"], d["violated_invariants"]) for d in resp["decisions"]]
         print(f"{title:40s} {method:4s} {path:34s} -> {status} {summary or resp}")
+        if not shown_explanation and resp.get("verdict") == "BLOCK":
+            shown_explanation = True
+            print("    explanation returned with that decision:")
+            print("      " + resp["explanation"].replace("\\n", "\\n      "))
     server.shutdown()
 
 

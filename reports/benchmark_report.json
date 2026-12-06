@@ -1,0 +1,295 @@
+{
+  "capacity_projection": {
+    "actions_per_call_measured": 2.21,
+    "basis": "MODEL: schedule_stats of the modelled day x measured actions/call x measured single-process durable throughput",
+    "caveat": "Excludes speech, network, the real agent and real tool latency; calls are assumed to contribute actions at arrival, which overstates burstiness.",
+    "daily_actions_at_100k_calls": 220700,
+    "headroom_at_peak_x": 87.6,
+    "mean_required_actions_per_s": 2.55,
+    "measured_durable_capacity_actions_per_s": 2237.5,
+    "peak_minute_required_actions_per_s": 25.53
+  },
+  "command": "scripts/benchmark_suite.py --requests 20000 --repeats 3",
+  "concurrency_durable_sqlite_normal": [
+    {
+      "actions": 6644,
+      "actions_per_s": 2362.4,
+      "audit_db_bytes": 19447808,
+      "latency_us": {
+        "max": 8238.4,
+        "p50": 269.3,
+        "p95": 509.3,
+        "p99": 5821.2
+      },
+      "ok": true,
+      "peak_rss_mb": 86.4,
+      "rss_growth_mb": 0.0,
+      "wall_s_execution": 2.81,
+      "wall_s_total": 3.3,
+      "workers": 1
+    },
+    {
+      "actions": 6644,
+      "actions_per_s": 2206.7,
+      "audit_db_bytes": 19431424,
+      "latency_us": {
+        "max": 34226.1,
+        "p50": 312.3,
+        "p95": 10811.3,
+        "p99": 19456.5
+      },
+      "ok": true,
+      "peak_rss_mb": 86.4,
+      "rss_growth_mb": 0.0,
+      "wall_s_execution": 3.01,
+      "wall_s_total": 3.48,
+      "workers": 4
+    }
+  ],
+  "concurrency_memory_audit": [
+    {
+      "actions": 8828,
+      "actions_per_s": 3771.8,
+      "audit_db_bytes": null,
+      "latency_us": {
+        "max": 880.9,
+        "p50": 200.1,
+        "p95": 335.5,
+        "p99": 435.5
+      },
+      "ok": true,
+      "peak_rss_mb": 59.0,
+      "rss_growth_mb": 27.9,
+      "wall_s_execution": 2.34,
+      "wall_s_total": 2.89,
+      "workers": 1
+    },
+    {
+      "actions": 8828,
+      "actions_per_s": 3284.0,
+      "audit_db_bytes": null,
+      "latency_us": {
+        "max": 13467.3,
+        "p50": 231.8,
+        "p95": 3930.8,
+        "p99": 7232.9
+      },
+      "ok": true,
+      "peak_rss_mb": 80.5,
+      "rss_growth_mb": 21.5,
+      "wall_s_execution": 2.69,
+      "wall_s_total": 3.24,
+      "workers": 2
+    },
+    {
+      "actions": 8826,
+      "actions_per_s": 3604.4,
+      "audit_db_bytes": null,
+      "latency_us": {
+        "max": 36159.7,
+        "p50": 210.5,
+        "p95": 8121.8,
+        "p99": 17045.6
+      },
+      "ok": true,
+      "peak_rss_mb": 86.4,
+      "rss_growth_mb": 6.0,
+      "wall_s_execution": 2.45,
+      "wall_s_total": 3.02,
+      "workers": 4
+    },
+    {
+      "actions": 8828,
+      "actions_per_s": 3533.6,
+      "audit_db_bytes": null,
+      "latency_us": {
+        "max": 42508.3,
+        "p50": 215.9,
+        "p95": 12368.9,
+        "p99": 20445.2
+      },
+      "ok": true,
+      "peak_rss_mb": 86.4,
+      "rss_growth_mb": 0.0,
+      "wall_s_execution": 2.5,
+      "wall_s_total": 3.0,
+      "workers": 8
+    }
+  ],
+  "environment": {
+    "cpu_count": 1,
+    "cpu_model": "Intel(R) Xeon(R) Processor @ 2.30GHz",
+    "implementation": "CPython",
+    "mem_total_mb": 3992,
+    "platform": "Linux-6.18.44-fc-v1252-x86_64-with-glibc2.39",
+    "processes_used": 1,
+    "python": "3.12.3",
+    "threads_used": 1
+  },
+  "memory_boundedness": {
+    "calls_2000_peak_rss_mb": 48.2,
+    "calls_8000_peak_rss_mb": 54.0,
+    "method": "separate processes, SQLite audit",
+    "sessions_left_open_8000": 0
+  },
+  "seed": 42,
+  "single_thread": [
+    {
+      "audit_records_per_run": 0,
+      "durable_audit": null,
+      "max_us": {
+        "max": 1660.2,
+        "median": 1302.7,
+        "min": 718.9
+      },
+      "mode": "engine",
+      "p50_us": {
+        "max": 97.0,
+        "median": 95.7,
+        "min": 95.2
+      },
+      "p95_us": {
+        "max": 145.7,
+        "median": 143.8,
+        "min": 143.5
+      },
+      "p99_us": {
+        "max": 172.3,
+        "median": 169.4,
+        "min": 168.4
+      },
+      "peak_rss_mb": {
+        "max": 26.2,
+        "median": 26.2,
+        "min": 26.0
+      },
+      "repeats": 3,
+      "requests": 20000,
+      "safe_blocked": 0,
+      "throughput_per_s": {
+        "max": 10008.9,
+        "median": 9942.9,
+        "min": 9823.3
+      },
+      "unsafe_allowed": 0
+    },
+    {
+      "audit_records_per_run": 41928,
+      "durable_audit": null,
+      "max_us": {
+        "max": 3742.5,
+        "median": 3728.2,
+        "min": 1447.4
+      },
+      "mode": "pipeline",
+      "p50_us": {
+        "max": 208.5,
+        "median": 205.9,
+        "min": 200.0
+      },
+      "p95_us": {
+        "max": 286.6,
+        "median": 277.5,
+        "min": 262.2
+      },
+      "p99_us": {
+        "max": 389.4,
+        "median": 322.9,
+        "min": 296.4
+      },
+      "peak_rss_mb": {
+        "max": 29.6,
+        "median": 29.6,
+        "min": 29.5
+      },
+      "repeats": 3,
+      "requests": 20000,
+      "safe_blocked": 0,
+      "throughput_per_s": {
+        "max": 5357.0,
+        "median": 5100.3,
+        "min": 5075.8
+      },
+      "unsafe_allowed": 0
+    },
+    {
+      "audit_records_per_run": 41928,
+      "durable_audit": "normal",
+      "max_us": {
+        "max": 16772.2,
+        "median": 10341.0,
+        "min": 9507.9
+      },
+      "mode": "pipeline",
+      "p50_us": {
+        "max": 315.9,
+        "median": 312.0,
+        "min": 308.9
+      },
+      "p95_us": {
+        "max": 488.6,
+        "median": 463.3,
+        "min": 440.8
+      },
+      "p99_us": {
+        "max": 5936.9,
+        "median": 5877.5,
+        "min": 5825.3
+      },
+      "peak_rss_mb": {
+        "max": 31.0,
+        "median": 31.0,
+        "min": 31.0
+      },
+      "repeats": 3,
+      "requests": 20000,
+      "safe_blocked": 0,
+      "throughput_per_s": {
+        "max": 2731.2,
+        "median": 2656.0,
+        "min": 2619.0
+      },
+      "unsafe_allowed": 0
+    },
+    {
+      "audit_records_per_run": 6333,
+      "durable_audit": "full",
+      "max_us": {
+        "max": 4588.8,
+        "median": 4001.3,
+        "min": 3413.8
+      },
+      "mode": "pipeline",
+      "p50_us": {
+        "max": 910.3,
+        "median": 888.4,
+        "min": 866.5
+      },
+      "p95_us": {
+        "max": 1455.9,
+        "median": 1342.7,
+        "min": 1229.4
+      },
+      "p99_us": {
+        "max": 2291.5,
+        "median": 2098.2,
+        "min": 1904.9
+      },
+      "peak_rss_mb": {
+        "max": 31.0,
+        "median": 31.0,
+        "min": 31.0
+      },
+      "repeats": 2,
+      "requests": 3000,
+      "safe_blocked": 0,
+      "throughput_per_s": {
+        "max": 1257.5,
+        "median": 1230.8,
+        "min": 1204.2
+      },
+      "unsafe_allowed": 0
+    }
+  ],
+  "started_unix": 1796522370
+}
