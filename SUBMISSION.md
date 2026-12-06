@@ -5,7 +5,7 @@
 
 **GitHub Repository Link:** https://github.com/palaknarang05/Voxora
 
-**Target Commit Hash:** [TO BE ADDED AFTER FINAL GITHUB MERGE]
+**Target Commit Hash:** fe61120c7bebc54504646b3ee208969a5025bcb3
 
 ## 1. Problem Definition
 Autonomous voice agents act on callers' accounts (read data, move money, book, escalate). At 100,000 calls/day no human can review them, so safety must be verified mechanically: every action an agent *proposes* must be checked against policy invariants before it runs, and every decision must leave tamper-evident evidence. Voxora is that verification layer. It does not implement speech, telephony or an LLM agent.
